@@ -258,8 +258,10 @@
     border-bottom: 1px solid var(--border);
   }
   li input[type="checkbox"] { accent-color: var(--pink); width: 18px; height: 18px; cursor: pointer; }
-  li span.text { flex: 1; }
+  li .body { flex: 1; min-width: 0; }
+  li span.text { display: block; overflow-wrap: anywhere; }
   li.done span.text { text-decoration: line-through; color: var(--muted); }
+  li .when { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
   .tag {
     font-size: 0.7rem;
     font-weight: 800;
@@ -529,6 +531,17 @@
   }
 
   // ---- Drawing the list ----
+  // "today 09:52", "yesterday 18:30" or "3 Dec 2026, 14:05"
+  function formatTime(ms) {
+    const d = new Date(ms);
+    const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const dayStart = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const daysAgo = Math.round((dayStart(new Date()) - dayStart(d)) / 86400000);
+    if (daysAgo === 0) return "today " + time;
+    if (daysAgo === 1) return "yesterday " + time;
+    return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) + ", " + time;
+  }
+
   function render() {
     list.innerHTML = "";
     const visible = tasks.filter(t => filter === "All" || t.who === filter);
@@ -546,6 +559,18 @@
       text.className = "text";
       text.textContent = task.text;
 
+      // When the task was added (very old tasks may not have a time)
+      const body = document.createElement("div");
+      body.className = "body";
+      body.append(text);
+      if (task.created > 1e12) {
+        const when = document.createElement("span");
+        when.className = "when";
+        when.textContent = "Added " + formatTime(task.created);
+        when.title = new Date(task.created).toLocaleString();
+        body.append(when);
+      }
+
       // Click the name tag to hand the task to the other person.
       const tag = document.createElement("span");
       tag.className = "tag " + task.who.toLowerCase();
@@ -561,7 +586,7 @@
       del.title = "Delete";
       del.onclick = () => storage.remove(task.id);
 
-      li.append(checkbox, text, tag, del);
+      li.append(checkbox, body, tag, del);
       list.append(li);
     });
 
