@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My To-Do List</title>
+<title>Miami To-Do</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Monoton&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
@@ -287,6 +287,14 @@
     text-transform: uppercase;
     color: var(--muted);
   }
+  .status {
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    opacity: 0.85;
+  }
+  .status.error { color: var(--pink); opacity: 1; }
+  form.disabled { opacity: 0.5; pointer-events: none; }
 
   @media (max-width: 700px) {
     .palm { height: 55vh; }
@@ -333,6 +341,7 @@
 
     <ul id="list"></ul>
     <div class="footer" id="footer"></div>
+    <div class="status" id="status"></div>
   </div>
 
 <script>
@@ -422,35 +431,104 @@
 
   // ---- Tasks ----
   const PEOPLE = ["Me", "Bubbles"];
-
-  // Everything is saved in the browser, so it survives closing the page.
-  let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
-  tasks.forEach(t => { if (!t.who) t.who = "Me"; }); // older tasks had no owner
+  let tasks = [];        // [{ id, text, who, done, created }]
   let filter = "All";
+  let storage = null;    // set once we know where tasks are kept (see bottom)
 
   const form = document.getElementById("form");
   const input = document.getElementById("input");
   const assignee = document.getElementById("assignee");
   const list = document.getElementById("list");
   const footer = document.getElementById("footer");
+  const statusEl = document.getElementById("status");
   const filters = document.getElementById("filters");
   const themeToggle = document.getElementById("themeToggle");
+
+  // Small helpers: browser storage can be missing or blocked, so never let it crash the page.
+  const local = {
+    get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch {} },
+  };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function showStatus(text, isError) {
+    statusEl.textContent = text || "";
+    statusEl.classList.toggle("error", !!isError);
+  }
 
   // ---- Night / day mode ----
   function applyTheme(theme) {
     document.body.classList.toggle("dark", theme === "dark");
     themeToggle.textContent = theme === "dark" ? "☀️ Day" : "🌙 Night";
-    localStorage.setItem("theme", theme);
+    local.set("theme", theme);
   }
   themeToggle.onclick = () => {
     applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
   };
-  applyTheme(localStorage.getItem("theme") || "dark");
+  applyTheme(local.get("theme") || "dark");
 
-  function save() {
-    localStorage.setItem("tasks", JSON.stringify(tasks));
+  // ---- Storage option 1: this browser only (when the file is opened from disk) ----
+  function browserStorage() {
+    let saved = [];
+    try { saved = JSON.parse(local.get("tasks") || "[]"); } catch {}
+    tasks = saved.map((t, i) => ({
+      id: t.id || newId(), text: t.text, who: t.who || "Me",
+      done: !!t.done, created: t.created || i,
+    }));
+    const save = () => local.set("tasks", JSON.stringify(tasks));
+    const find = id => tasks.find(t => t.id === id);
+    save();
+    showStatus("Saved in this browser only.");
+    return {
+      add(task) { tasks.push(task); save(); render(); },
+      change(id, fields) { Object.assign(find(id), fields); save(); render(); },
+      remove(id) { tasks = tasks.filter(t => t.id !== id); save(); render(); },
+    };
   }
 
+  // ---- Storage option 2: database in your Claude account (when opened as a Claude page) ----
+  function cloudStorage(db) {
+    const col = db.collection("tasks");
+    showStatus("Loading your tasks…");
+    const timer = setTimeout(() =>
+      showStatus("Can't reach your saved tasks yet. Check your connection.", true), 10000);
+
+    col.orderBy("created").onSnapshot(snap => {
+      tasks = snap.docs.map(d => {
+        const t = d.data();
+        return {
+          id: d.id, text: String(t.text ?? ""), who: t.who === "Bubbles" ? "Bubbles" : "Me",
+          done: !!t.done, created: t.created,
+        };
+      });
+      if (!snap.metadata.fromCache) {
+        clearTimeout(timer);
+        showStatus("Synced to your Claude account.");
+      }
+      form.classList.remove("disabled");
+      render();
+    }, err => {
+      clearTimeout(timer);
+      showStatus("Lost the connection to your saved tasks. Reload the page to try again.", true);
+      console.warn(err);
+    });
+
+    // Run one database call and report a failure instead of failing silently.
+    const run = async (promise) => {
+      try { await promise; }
+      catch (e) {
+        showStatus(e && e.code === "quota_exceeded"
+          ? "Storage is full. Delete some finished tasks."
+          : "Couldn't save that change. Please try again.", true);
+      }
+    };
+    return {
+      add(task) { const { id, ...body } = task; run(col.doc(id).set(body)); },
+      change(id, fields) { run(col.doc(id).update(fields)); },
+      remove(id) { run(col.doc(id).delete()); },
+    };
+  }
+
+  // ---- Drawing the list ----
   function render() {
     list.innerHTML = "";
     const visible = tasks.filter(t => filter === "All" || t.who === filter);
@@ -462,7 +540,7 @@
       const checkbox = document.createElement("input");
       checkbox.type = "checkbox";
       checkbox.checked = task.done;
-      checkbox.onchange = () => { task.done = checkbox.checked; save(); render(); };
+      checkbox.onchange = () => storage.change(task.id, { done: checkbox.checked });
 
       const text = document.createElement("span");
       text.className = "text";
@@ -473,16 +551,15 @@
       tag.className = "tag " + task.who.toLowerCase();
       tag.textContent = task.who;
       tag.title = "Click to reassign";
-      tag.onclick = () => {
-        task.who = PEOPLE[(PEOPLE.indexOf(task.who) + 1) % PEOPLE.length];
-        save(); render();
-      };
+      tag.onclick = () => storage.change(task.id, {
+        who: PEOPLE[(PEOPLE.indexOf(task.who) + 1) % PEOPLE.length],
+      });
 
       const del = document.createElement("button");
       del.className = "delete";
       del.textContent = "✕";
       del.title = "Delete";
-      del.onclick = () => { tasks.splice(tasks.indexOf(task), 1); save(); render(); };
+      del.onclick = () => storage.remove(task.id);
 
       li.append(checkbox, text, tag, del);
       list.append(li);
@@ -506,14 +583,26 @@
   form.onsubmit = (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (!text) return;
-    tasks.push({ text, who: assignee.value, done: false });
+    if (!text || !storage) return;
+    storage.add({ id: newId(), text, who: assignee.value, done: false, created: Date.now() });
     input.value = "";
-    save();
-    render();
   };
 
+  // ---- Pick where tasks are kept ----
   render();
+  if (window.claude && typeof window.claude.use === "function") {
+    // Opened as a Claude page: use the database in your Claude account.
+    form.classList.add("disabled");
+    showStatus("Connecting…");
+    window.claude.use("db").then(db => {
+      if (db) { storage = cloudStorage(db); }
+      else { showStatus("Your saved tasks aren't available here. Make sure you're signed in to Claude.", true); }
+    }).catch(() => showStatus("Your saved tasks aren't available here.", true));
+  } else {
+    // Opened as a file on this computer: keep tasks in this browser.
+    storage = browserStorage();
+    render();
+  }
 </script>
 </body>
 </html>
