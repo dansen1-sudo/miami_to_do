@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My To-Do List</title>
+<style>
+  /* Colours for light mode (default) */
+  :root {
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --text: #2b2b2b;
+    --muted: #777;
+    --border: #e6e6e6;
+    --input-bg: #ffffff;
+    --input-border: #ccc;
+    --accent: #2f6f4f;
+    --accent-hover: #245a3f;
+    --me: #2f6f4f;
+    --bubbles: #c2447a;
+  }
+  /* Colours for dark mode */
+  body.dark {
+    --bg: #17191c;
+    --card: #23262b;
+    --text: #e8e8e8;
+    --muted: #9a9a9a;
+    --border: #34383e;
+    --input-bg: #2c3036;
+    --input-border: #444a52;
+    --accent: #4a9d74;
+    --accent-hover: #5bb387;
+    --me: #5bb387;
+    --bubbles: #e872a6;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 60px 16px;
+    margin: 0;
+    transition: background 0.2s, color 0.2s;
+  }
+  .card {
+    background: var(--card);
+    width: 100%;
+    max-width: 460px;
+    padding: 28px;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  h1 { margin: 0; font-size: 1.6rem; }
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--input-border);
+    color: var(--text);
+    padding: 6px 12px;
+    font-size: 0.9rem;
+  }
+  .theme-toggle:hover { background: var(--border); }
+
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type="text"], select {
+    padding: 10px 12px;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    font-size: 1rem;
+    background: var(--input-bg);
+    color: var(--text);
+  }
+  input[type="text"] { flex: 1; min-width: 0; }
+  button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent);
+    color: white;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent-hover); }
+
+  .filters { display: flex; gap: 6px; margin-bottom: 12px; }
+  .filters button {
+    background: none;
+    color: var(--muted);
+    padding: 5px 12px;
+    font-size: 0.9rem;
+    border: 1px solid var(--border);
+  }
+  .filters button.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  ul { list-style: none; padding: 0; margin: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  li span.text { flex: 1; }
+  li.done span.text { text-decoration: line-through; color: var(--muted); }
+  .tag {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: white;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tag.me { background: var(--me); }
+  .tag.bubbles { background: var(--bubbles); }
+  .delete {
+    background: none;
+    color: #d55;
+    padding: 4px 8px;
+    font-size: 1.1rem;
+  }
+  .delete:hover { background: rgba(220, 80, 80, 0.15); }
+  .footer { margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>My To-Do List</h1>
+      <button class="theme-toggle" id="themeToggle"></button>
+    </div>
+
+    <form id="form">
+      <input type="text" id="input" placeholder="What needs doing?" autocomplete="off">
+      <select id="assignee" title="Who does it?">
+        <option value="Me">Me</option>
+        <option value="Bubbles">Bubbles</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+
+    <div class="filters" id="filters">
+      <button data-filter="All">All</button>
+      <button data-filter="Me">Me</button>
+      <button data-filter="Bubbles">Bubbles</button>
+    </div>
+
+    <ul id="list"></ul>
+    <div class="footer" id="footer"></div>
+  </div>
+
+<script>
+  const PEOPLE = ["Me", "Bubbles"];
+
+  // Everything is saved in the browser, so it survives closing the page.
+  let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+  tasks.forEach(t => { if (!t.who) t.who = "Me"; }); // older tasks had no owner
+  let filter = "All";
+
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const assignee = document.getElementById("assignee");
+  const list = document.getElementById("list");
+  const footer = document.getElementById("footer");
+  const filters = document.getElementById("filters");
+  const themeToggle = document.getElementById("themeToggle");
+
+  // ---- Dark / light mode ----
+  function applyTheme(theme) {
+    document.body.classList.toggle("dark", theme === "dark");
+    themeToggle.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    localStorage.setItem("theme", theme);
+  }
+  themeToggle.onclick = () => {
+    applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
+  };
+  applyTheme(localStorage.getItem("theme") || "light");
+
+  // ---- Tasks ----
+  function save() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+  }
+
+  function render() {
+    list.innerHTML = "";
+    const visible = tasks.filter(t => filter === "All" || t.who === filter);
+
+    visible.forEach(task => {
+      const li = document.createElement("li");
+      if (task.done) li.className = "done";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = task.done;
+      checkbox.onchange = () => { task.done = checkbox.checked; save(); render(); };
+
+      const text = document.createElement("span");
+      text.className = "text";
+      text.textContent = task.text;
+
+      // Click the name tag to hand the task to the other person.
+      const tag = document.createElement("span");
+      tag.className = "tag " + task.who.toLowerCase();
+      tag.textContent = task.who;
+      tag.title = "Click to reassign";
+      tag.onclick = () => {
+        task.who = PEOPLE[(PEOPLE.indexOf(task.who) + 1) % PEOPLE.length];
+        save(); render();
+      };
+
+      const del = document.createElement("button");
+      del.className = "delete";
+      del.textContent = "✕";
+      del.title = "Delete";
+      del.onclick = () => { tasks.splice(tasks.indexOf(task), 1); save(); render(); };
+
+      li.append(checkbox, text, tag, del);
+      list.append(li);
+    });
+
+    // Highlight the active filter button
+    filters.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", b.dataset.filter === filter);
+    });
+
+    const left = visible.filter(t => !t.done).length;
+    footer.textContent = visible.length === 0
+      ? (filter === "All" ? "Nothing here yet. Add your first task above." : `No tasks for ${filter}.`)
+      : `${left} of ${visible.length} left to do`;
+  }
+
+  filters.onclick = (e) => {
+    if (e.target.dataset.filter) { filter = e.target.dataset.filter; render(); }
+  };
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    tasks.push({ text, who: assignee.value, done: false });
+    input.value = "";
+    save();
+    render();
+  };
+
+  render();
+</script>
+</body>
+</html>
