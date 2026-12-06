@@ -4,104 +4,249 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My To-Do List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  /* Colours for light mode (default) */
+  /* ===== Light mode: Miami beach by day (pastels) ===== */
   :root {
-    --bg: #f4f1ea;
-    --card: #ffffff;
-    --text: #2b2b2b;
-    --muted: #777;
-    --border: #e6e6e6;
-    --input-bg: #ffffff;
-    --input-border: #ccc;
-    --accent: #2f6f4f;
-    --accent-hover: #245a3f;
-    --me: #2f6f4f;
-    --bubbles: #c2447a;
+    --sky-top: #5fcfe3;
+    --sky-mid: #a9e6ef;
+    --sky-horizon: #ffd1e3;
+    --sun-top: #ffe680;
+    --sun-bottom: #ff8fbf;
+    --sea-top: #3fc4d1;
+    --sea-bottom: #8ee3dc;
+    --sand-top: #fff0d9;
+    --sand-bottom: #f5cf9f;
+    --foam: rgba(255, 255, 255, 0.95);
+    --palm: #1f4d55;
+    --palm-ring: rgba(255, 255, 255, 0.18);
+    --card: rgba(255, 255, 255, 0.78);
+    --card-border: rgba(255, 255, 255, 0.9);
+    --text: #2a2347;
+    --muted: #6d6488;
+    --border: rgba(42, 35, 71, 0.12);
+    --input-bg: rgba(255, 255, 255, 0.9);
+    --pink: #ff4fa0;
+    --teal: #11b5c4;
+    --title-glow: 0 0 0 transparent;
+    --glow: 0 0 0 transparent;
   }
-  /* Colours for dark mode */
+  /* ===== Dark mode: Miami beach at sunset/night (neon) ===== */
   body.dark {
-    --bg: #17191c;
-    --card: #23262b;
-    --text: #e8e8e8;
-    --muted: #9a9a9a;
-    --border: #34383e;
-    --input-bg: #2c3036;
-    --input-border: #444a52;
-    --accent: #4a9d74;
-    --accent-hover: #5bb387;
-    --me: #5bb387;
-    --bubbles: #e872a6;
+    --sky-top: #10042a;
+    --sky-mid: #4a1263;
+    --sky-horizon: #ff4f8b;
+    --sun-top: #ffd23f;
+    --sun-bottom: #ff2e88;
+    --sea-top: #3a1260;
+    --sea-bottom: #12062b;
+    --sand-top: #3a1d47;
+    --sand-bottom: #1a0b27;
+    --foam: rgba(0, 240, 255, 0.7);
+    --palm: #06010e;
+    --palm-ring: rgba(255, 46, 136, 0.15);
+    --card: rgba(20, 8, 40, 0.72);
+    --card-border: rgba(255, 46, 136, 0.55);
+    --text: #f4e9ff;
+    --muted: #b49ccf;
+    --border: rgba(0, 240, 255, 0.18);
+    --input-bg: rgba(10, 4, 25, 0.8);
+    --pink: #ff2e88;
+    --teal: #00f0ff;
+    --title-glow: 0 0 6px #ff2e88, 0 0 18px #ff2e88, 0 0 36px #ff2e88;
+    --glow: 0 0 10px rgba(0, 240, 255, 0.6);
   }
 
   * { box-sizing: border-box; }
   body {
-    font-family: system-ui, sans-serif;
-    background: var(--bg);
+    font-family: "Montserrat", system-ui, sans-serif;
     color: var(--text);
+    background: var(--sky-top);
+    margin: 0;
+    min-height: 100vh;
     display: flex;
     justify-content: center;
-    padding: 60px 16px;
-    margin: 0;
-    transition: background 0.2s, color 0.2s;
+    padding: 50px 16px;
+    overflow-x: hidden;
+    transition: color 0.3s;
   }
+
+  /* ===== Background scene: sky, sun, ocean, sand, palms ===== */
+  .scene {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background: linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 30%, var(--sky-horizon) 55%);
+  }
+  .sun {
+    position: absolute;
+    left: 50%;
+    top: calc(55% - 150px);  /* centre of the sun sits on the horizon */
+    width: 300px;
+    height: 300px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: linear-gradient(to bottom, var(--sun-top), var(--sun-bottom) 50%);
+    /* stripes across the part of the sun just above the horizon */
+    -webkit-mask: linear-gradient(to bottom,
+      #000 0 30%, transparent 30% 32%, #000 32% 38%, transparent 38% 41%,
+      #000 41% 45%, transparent 45% 49%, #000 49%);
+            mask: linear-gradient(to bottom,
+      #000 0 30%, transparent 30% 32%, #000 32% 38%, transparent 38% 41%,
+      #000 41% 45%, transparent 45% 49%, #000 49%);
+    filter: drop-shadow(0 0 30px var(--sun-bottom));
+  }
+  .ocean {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 55%;
+    bottom: 20%;
+    background: linear-gradient(to bottom, var(--sea-top), var(--sea-bottom));
+    box-shadow: 0 -1px 12px var(--sky-horizon);
+  }
+  /* sunlight shimmering on the water */
+  .reflection {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 280px;
+    height: 100%;
+    transform: translateX(-50%);
+    background: repeating-linear-gradient(to bottom,
+      var(--sun-bottom) 0 3px, transparent 3px 11px);
+    -webkit-mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 20%, transparent 75%);
+            mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 20%, transparent 75%);
+    opacity: 0.7;
+  }
+  .sand {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: 0;
+    height: 22%;
+    border-radius: 50% 50% 0 0 / 30px 30px 0 0;
+    background: linear-gradient(to bottom, var(--sand-top), var(--sand-bottom));
+    border-top: 4px solid var(--foam);
+    box-shadow: 0 -4px 10px var(--foam);
+  }
+  .palm {
+    position: absolute;
+    bottom: 3%;
+    height: 82vh;
+    aspect-ratio: 300 / 500;
+    overflow: visible;
+  }
+  .palm.left { left: -60px; }
+  .palm.right { right: -60px; transform: scaleX(-1); }
+  .palm .trunk, .palm .coconut { fill: var(--palm); }
+  .palm .rings { fill: none; stroke: var(--palm-ring); stroke-width: 1.3; }
+  .palm .spine { fill: none; stroke: var(--palm); stroke-width: 3; stroke-linecap: round; }
+  .palm .leaflets { fill: none; stroke: var(--palm); stroke-width: 2.4; stroke-linecap: round; }
+  .palm .back { opacity: 0.8; }
+
+  /* ===== The card ===== */
   .card {
-    background: var(--card);
+    position: relative;
     width: 100%;
-    max-width: 460px;
+    max-width: 480px;
+    align-self: flex-start;
     padding: 28px;
-    border-radius: 14px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    border-radius: 18px;
+    background: var(--card);
+    border: 2px solid var(--card-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.25), 0 0 25px rgba(255, 46, 136, 0.25);
   }
   .header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
+    align-items: flex-start;
+    margin-bottom: 22px;
   }
-  h1 { margin: 0; font-size: 1.6rem; }
+  h1 {
+    margin: 0;
+    font-family: "Monoton", "Montserrat", sans-serif;
+    font-weight: 400;
+    font-size: 2.1rem;
+    line-height: 1.1;
+    letter-spacing: 2px;
+    color: var(--pink);
+    text-shadow: var(--title-glow);
+  }
+  .subtitle {
+    font-size: 0.75rem;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--teal);
+    text-shadow: var(--glow);
+    margin-top: 6px;
+  }
   .theme-toggle {
-    background: none;
-    border: 1px solid var(--input-border);
-    color: var(--text);
+    background: transparent;
+    border: 2px solid var(--teal);
+    color: var(--teal);
     padding: 6px 12px;
-    font-size: 0.9rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    box-shadow: var(--glow);
   }
-  .theme-toggle:hover { background: var(--border); }
+  .theme-toggle:hover { background: var(--teal); color: var(--sky-top); }
 
   form { display: flex; gap: 8px; margin-bottom: 16px; }
   input[type="text"], select {
     padding: 10px 12px;
-    border: 1px solid var(--input-border);
-    border-radius: 8px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-family: inherit;
     font-size: 1rem;
     background: var(--input-bg);
     color: var(--text);
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--teal);
+    box-shadow: var(--glow);
   }
   input[type="text"] { flex: 1; min-width: 0; }
   button {
     padding: 10px 16px;
     border: none;
-    border-radius: 8px;
-    background: var(--accent);
-    color: white;
+    border-radius: 10px;
+    font-family: inherit;
+    font-weight: 600;
     font-size: 1rem;
     cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s, background 0.2s;
   }
-  button:hover { background: var(--accent-hover); }
+  .add {
+    background: linear-gradient(135deg, var(--pink), #ff8a3d);
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .add:hover { transform: translateY(-1px); box-shadow: 0 0 18px var(--pink); }
 
   .filters { display: flex; gap: 6px; margin-bottom: 12px; }
   .filters button {
-    background: none;
+    background: transparent;
     color: var(--muted);
-    padding: 5px 12px;
-    font-size: 0.9rem;
-    border: 1px solid var(--border);
+    padding: 5px 14px;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: 2px solid var(--border);
   }
   .filters button.active {
-    background: var(--accent);
     color: white;
-    border-color: var(--accent);
+    background: var(--teal);
+    border-color: var(--teal);
+    box-shadow: var(--glow);
   }
 
   ul { list-style: none; padding: 0; margin: 0; }
@@ -109,36 +254,65 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 0;
+    padding: 11px 0;
     border-bottom: 1px solid var(--border);
   }
+  li input[type="checkbox"] { accent-color: var(--pink); width: 18px; height: 18px; cursor: pointer; }
   li span.text { flex: 1; }
   li.done span.text { text-decoration: line-through; color: var(--muted); }
   .tag {
-    font-size: 0.75rem;
-    font-weight: 600;
-    padding: 3px 9px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 4px 10px;
     border-radius: 999px;
     color: white;
     cursor: pointer;
     user-select: none;
   }
-  .tag.me { background: var(--me); }
-  .tag.bubbles { background: var(--bubbles); }
+  .tag.me { background: var(--pink); box-shadow: 0 0 10px rgba(255, 46, 136, 0.5); }
+  .tag.bubbles { background: var(--teal); color: #0b0420; box-shadow: 0 0 10px rgba(0, 240, 255, 0.5); }
   .delete {
     background: none;
-    color: #d55;
+    color: var(--muted);
     padding: 4px 8px;
     font-size: 1.1rem;
   }
-  .delete:hover { background: rgba(220, 80, 80, 0.15); }
-  .footer { margin-top: 16px; font-size: 0.9rem; color: var(--muted); }
+  .delete:hover { color: var(--pink); }
+  .footer {
+    margin-top: 16px;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  @media (max-width: 700px) {
+    .palm { height: 55vh; }
+    .palm.left { left: -80px; }
+    .palm.right { right: -80px; }
+    .sun { width: 220px; height: 220px; top: calc(55% - 110px); }
+    h1 { font-size: 1.6rem; }
+  }
 </style>
 </head>
 <body>
+  <!-- Decorative background -->
+  <div class="scene" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="ocean"><div class="reflection"></div></div>
+    <div class="sand"></div>
+    <svg class="palm left" id="palmsLeft" viewBox="0 0 300 500"></svg>
+    <svg class="palm right" id="palmsRight" viewBox="0 0 300 500"></svg>
+  </div>
+
   <div class="card">
     <div class="header">
-      <h1>My To-Do List</h1>
+      <div>
+        <h1>To-Do</h1>
+        <div class="subtitle">Ocean Drive Edition</div>
+      </div>
       <button class="theme-toggle" id="themeToggle"></button>
     </div>
 
@@ -148,7 +322,7 @@
         <option value="Me">Me</option>
         <option value="Bubbles">Bubbles</option>
       </select>
-      <button type="submit">Add</button>
+      <button type="submit" class="add">Add</button>
     </form>
 
     <div class="filters" id="filters">
@@ -162,6 +336,91 @@
   </div>
 
 <script>
+  // ---- Palm trees (drawn with code so the fronds get proper leaflets) ----
+  function drawPalms(svg, palms) {
+    const NS = "http://www.w3.org/2000/svg";
+    const add = (parent, tag, attrs) => {
+      const el = document.createElementNS(NS, tag);
+      for (const k in attrs) el.setAttribute(k, attrs[k]);
+      parent.append(el);
+      return el;
+    };
+    // point and direction along a curved line (quadratic bezier)
+    const at = (a, c, b, t) => ({
+      x: (1 - t) ** 2 * a.x + 2 * (1 - t) * t * c.x + t * t * b.x,
+      y: (1 - t) ** 2 * a.y + 2 * (1 - t) * t * c.y + t * t * b.y,
+    });
+    const dirAt = (a, c, b, t) => {
+      const dx = 2 * (1 - t) * (c.x - a.x) + 2 * t * (b.x - c.x);
+      const dy = 2 * (1 - t) * (c.y - a.y) + 2 * t * (b.y - c.y);
+      const len = Math.hypot(dx, dy);
+      return { x: dx / len, y: dy / len };
+    };
+    const f = n => n.toFixed(1);
+
+    const FRONDS = [ // [angle (0 = right, -90 = up), length, droop]
+      [-168, 125, 50], [-140, 115, 32], [-110, 95, 18], [-80, 100, 20],
+      [-50, 120, 30], [-20, 135, 45], [10, 120, 60], [160, 110, 60],
+      [55, 80, 45], [125, 80, 45],
+    ];
+
+    palms.forEach(p => {
+      const g = add(svg, "g", { class: p.back ? "back" : "" });
+      const base = { x: p.x, y: 500 };
+      const top = { x: p.x + p.lean, y: 500 - p.height };
+      const ctrl = { x: p.x + p.lean * 0.1 - p.bend, y: 500 - p.height * 0.5 };
+
+      // Trunk: a curved shape that gets thinner towards the top
+      const left = [], right = [];
+      let rings = "";
+      for (let i = 0; i <= 30; i++) {
+        const t = i / 30, pt = at(base, ctrl, top, t), d = dirAt(base, ctrl, top, t);
+        const w = p.width * (1 - t * 0.45) / 2;
+        left.push(`${f(pt.x - d.y * w)},${f(pt.y + d.x * w)}`);
+        right.push(`${f(pt.x + d.y * w)},${f(pt.y - d.x * w)}`);
+        if (i > 0 && i < 30) rings += `M${left[i]} Q${f(pt.x + d.x * 3)},${f(pt.y + d.y * 3)} ${right[i]}`;
+      }
+      add(g, "path", { class: "trunk", d: `M${left.join(" L")} L${right.reverse().join(" L")} Z` });
+      add(g, "path", { class: "rings", d: rings });
+
+      // Fronds: a curved stem with drooping leaflets on both sides
+      let spines = "", leaves = "";
+      FRONDS.forEach(([deg, len, droop]) => {
+        len *= p.scale; droop *= p.scale;
+        const a = deg * Math.PI / 180;
+        const tip = { x: top.x + Math.cos(a) * len, y: top.y + Math.sin(a) * len + droop };
+        const c = { x: top.x + Math.cos(a) * len * 0.55, y: top.y + Math.sin(a) * len * 0.55 - droop * 0.5 };
+        spines += `M${f(top.x)},${f(top.y)} Q${f(c.x)},${f(c.y)} ${f(tip.x)},${f(tip.y)}`;
+        for (let t = 0.06; t <= 0.98; t += 0.035) {
+          const pt = at(top, c, tip, t), d = dirAt(top, c, tip, t);
+          const ll = len * 0.28 * Math.min(1, t * 4) * (1 - t * 0.8);
+          for (const side of [1, -1]) {
+            const lx = -d.y * side * 0.75 + d.x * 0.55;
+            const ly = d.x * side * 0.75 + d.y * 0.55 + 0.6; // + gravity
+            const m = Math.hypot(lx, ly);
+            leaves += `M${f(pt.x)},${f(pt.y)} L${f(pt.x + lx / m * ll)},${f(pt.y + ly / m * ll)}`;
+          }
+        }
+      });
+      add(g, "path", { class: "spine", d: spines });
+      add(g, "path", { class: "leaflets", d: leaves });
+
+      // Coconuts
+      [[-5, 9], [5, 10], [0, 5]].forEach(([dx, dy]) =>
+        add(g, "circle", { class: "coconut", cx: top.x + dx, cy: top.y + dy, r: 5 * p.scale }));
+    });
+  }
+
+  drawPalms(document.getElementById("palmsLeft"), [
+    { x: 40,  height: 260, lean: 20, bend: -12, width: 11, scale: 0.7, back: true },
+    { x: 100, height: 390, lean: 70, bend: 28,  width: 17, scale: 1 },
+  ]);
+  drawPalms(document.getElementById("palmsRight"), [
+    { x: 150, height: 230, lean: -25, bend: 10, width: 10, scale: 0.65, back: true },
+    { x: 80,  height: 350, lean: 80,  bend: 20, width: 16, scale: 0.95 },
+  ]);
+
+  // ---- Tasks ----
   const PEOPLE = ["Me", "Bubbles"];
 
   // Everything is saved in the browser, so it survives closing the page.
@@ -177,18 +436,17 @@
   const filters = document.getElementById("filters");
   const themeToggle = document.getElementById("themeToggle");
 
-  // ---- Dark / light mode ----
+  // ---- Night / day mode ----
   function applyTheme(theme) {
     document.body.classList.toggle("dark", theme === "dark");
-    themeToggle.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    themeToggle.textContent = theme === "dark" ? "☀️ Day" : "🌙 Night";
     localStorage.setItem("theme", theme);
   }
   themeToggle.onclick = () => {
     applyTheme(document.body.classList.contains("dark") ? "light" : "dark");
   };
-  applyTheme(localStorage.getItem("theme") || "light");
+  applyTheme(localStorage.getItem("theme") || "dark");
 
-  // ---- Tasks ----
   function save() {
     localStorage.setItem("tasks", JSON.stringify(tasks));
   }
